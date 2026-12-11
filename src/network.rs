@@ -1,4 +1,5 @@
 pub mod layer;
+mod xavier;
 
 use self::layer::Layer;
 
@@ -8,7 +9,8 @@ use self::layer::Layer;
 /// use nn::network::{Network, layer::Layer};
 ///
 /// fn connect(first: Layer<2, 3>, hidden: Layer<3, 4>, last: Layer<4, 1>) {
-///     let _network = Network::new(first).then(hidden).then(last);
+///     let mut network = Network::new(first).then(hidden).then(last);
+///     network.initialize_xavier();
 /// }
 /// ```
 #[derive(Debug)]

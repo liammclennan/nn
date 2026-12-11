@@ -1,6 +1,6 @@
 #[derive(Clone, Copy, Debug)]
 pub enum NonLinearizer {
-    Sigmoid,
+   Default,Sigmoid,
 }
 
 #[derive(std::fmt::Debug)]
