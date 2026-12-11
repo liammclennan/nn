@@ -3,6 +3,16 @@ pub enum NonLinearizer {
    Default,Sigmoid,
 }
 
+/// A layer whose dimensions are set at runtime.
+#[derive(Debug)]
+pub struct DynamicLayer {
+    pub inputs: usize,
+    /// One row of input weights per perceptron.
+    pub weights: Vec<Vec<f64>>,
+    pub biases: Vec<f64>,
+    pub non_linearizer: NonLinearizer,
+}
+
 #[derive(std::fmt::Debug)]
 pub struct Layer<const INPUTS: usize, const PERCEPTRONS: usize> {
     pub perceptrons: [Perceptron<INPUTS>; PERCEPTRONS],
