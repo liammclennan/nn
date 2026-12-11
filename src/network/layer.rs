@@ -1,6 +1,6 @@
 #[derive(Clone, Copy, Debug)]
 pub enum NonLinearizer {
-    Default, Sigmoid,
+    Sigmoid,
 }
 
 #[derive(std::fmt::Debug)]
@@ -32,7 +32,7 @@ impl<const INPUTS: usize> Perceptron<INPUTS> {
 
         match non_linearizer {
             NonLinearizer::Sigmoid => sigmoid(raw_activation),
-            NonLinearizer::Default => {
+            _ => {
                 unimplemented!("Default activation is not implemented")
             }
         }
