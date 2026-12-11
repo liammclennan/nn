@@ -1,5 +1,18 @@
+#[derive(Clone, Copy, Debug)]
 pub enum NonLinearizer {
     Default, Sigmoid,
+}
+
+#[derive(std::fmt::Debug)]
+pub struct Layer<const INPUTS: usize, const PERCEPTRONS: usize> {
+    pub perceptrons: [Perceptron<INPUTS>; PERCEPTRONS],
+    pub non_linearizer: NonLinearizer,
+}
+
+impl<const INPUTS: usize, const PERCEPTRONS: usize> Layer<INPUTS, PERCEPTRONS> {
+    pub fn activate(&self, inputs: [f64; INPUTS]) -> [f64; PERCEPTRONS] {
+        std::array::from_fn(|i| self.perceptrons[i].activate(inputs, self.non_linearizer))
+    }
 }
 
 #[derive(std::fmt::Debug)]
@@ -19,8 +32,8 @@ impl<const INPUTS: usize> Perceptron<INPUTS> {
 
         match non_linearizer {
             NonLinearizer::Sigmoid => sigmoid(raw_activation),
-            NonLinearizer::Default | NonLinearizer::Relu => {
-                unimplemented!("Default and ReLU activations are not implemented")
+            NonLinearizer::Default => {
+                unimplemented!("Default activation is not implemented")
             }
         }
     }
@@ -44,5 +57,27 @@ mod tests {
     fn make_perceptron() {
         let p = Perceptron { weights: [1.,2.,3.], bias: 6., };
         assert_eq!(p.activate([5.,4.,3.], NonLinearizer::Sigmoid), sigmoid(5. + 2. * 4. + 3. * 3. + 6.));
+    }
+
+    #[test]
+    fn activates_each_perceptron_in_order() {
+        let layer = Layer {
+            non_linearizer: NonLinearizer::Sigmoid,
+            perceptrons: [
+                Perceptron {
+                    weights: [1.0, 0.0],
+                    bias: 1.0,
+                },
+                Perceptron {
+                    weights: [0.0, -1.0],
+                    bias: 0.0,
+                },
+            ],
+        };
+
+        assert_eq!(
+            layer.activate([2.0, 4.0]),
+            [sigmoid(3.0), sigmoid(-4.0)],
+        );
     }
 }
