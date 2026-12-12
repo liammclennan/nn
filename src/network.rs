@@ -49,4 +49,44 @@ impl Network {
     pub fn layers(&self) -> &[Layer] {
         &self.layers
     }
+
+    /// Runs the inputs through each layer and returns the final layer's activations.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the input count differs from the first layer's input width.
+    pub fn infer(&self, inputs: &[f64]) -> Vec<f64> {
+        let (first, remaining) = self
+            .layers
+            .split_first()
+            .expect("a network has at least one layer");
+        let mut activations = first.activate(inputs);
+        for layer in remaining {
+            activations = layer.activate(activations);
+        }
+        activations
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn activate_a_network() {
+        let network = Network::new([2, 3, 4, 2]);
+        let inputs = [0.25, 0.75];
+        let layers = network.layers();
+        let first = layers[0].activate(inputs);
+        let second = layers[1].activate(first);
+        let expected = layers[2].activate(second);
+
+        assert_eq!(network.infer(&inputs), expected);
+    }
+
+    #[test]
+    #[should_panic(expected = "input count must match the layer")]
+    fn rejects_wrong_input_width() {
+        Network::new([2, 1]).infer(&[0.25]);
+    }
 }
