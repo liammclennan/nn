@@ -1,11 +1,12 @@
 #[derive(Clone, Copy, Debug)]
 pub enum NonLinearizer {
-   Default,Sigmoid,
+    Default,
+    Sigmoid,
 }
 
 /// A layer whose dimensions are set at runtime.
 #[derive(Debug)]
-pub struct DynamicLayer {
+pub struct Layer {
     pub inputs: usize,
     /// One row of input weights per perceptron.
     pub weights: Vec<Vec<f64>>,
@@ -13,38 +14,51 @@ pub struct DynamicLayer {
     pub non_linearizer: NonLinearizer,
 }
 
-#[derive(std::fmt::Debug)]
-pub struct Layer<const INPUTS: usize, const PERCEPTRONS: usize> {
-    pub perceptrons: [Perceptron<INPUTS>; PERCEPTRONS],
-    pub non_linearizer: NonLinearizer,
-}
+impl Layer {
+    /// Returns one activation per perceptron, in layer order.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the input count, weight rows, or biases do not match the layer's dimensions.
+    pub fn activate(&self, inputs: impl AsRef<[f64]>) -> Vec<f64> {
+        let inputs = inputs.as_ref();
+        assert_eq!(
+            inputs.len(),
+            self.inputs,
+            "input count must match the layer"
+        );
+        assert_eq!(
+            self.weights.len(),
+            self.biases.len(),
+            "each perceptron needs a bias"
+        );
 
-impl<const INPUTS: usize, const PERCEPTRONS: usize> Layer<INPUTS, PERCEPTRONS> {
-    pub fn activate(&self, inputs: [f64; INPUTS]) -> [f64; PERCEPTRONS] {
-        std::array::from_fn(|i| self.perceptrons[i].activate(inputs, self.non_linearizer))
+        self.weights
+            .iter()
+            .zip(&self.biases)
+            .map(|(weights, &bias)| activate_perceptron(inputs, weights, bias, self.non_linearizer))
+            .collect()
     }
 }
 
-#[derive(std::fmt::Debug)]
-pub struct Perceptron<const INPUTS: usize> {
-    pub weights: [f64; INPUTS],
-    pub bias: f64,
-}
+fn activate_perceptron(
+    inputs: &[f64],
+    weights: &[f64],
+    bias: f64,
+    non_linearizer: NonLinearizer,
+) -> f64 {
+    assert_eq!(inputs.len(), weights.len(), "each input needs a weight");
+    let raw_activation = inputs
+        .iter()
+        .zip(weights)
+        .map(|(input, weight)| weight * input)
+        .sum::<f64>()
+        + bias;
 
-impl<const INPUTS: usize> Perceptron<INPUTS> {
-    pub fn activate(&self, inputs: [f64; INPUTS], non_linearizer: NonLinearizer) -> f64 {
-        let mut products = [0.0; INPUTS];
-        for i in 0..INPUTS {
-            products[i] = self.weights[i] * inputs[i];
-        }
-
-        let raw_activation = products.iter().sum::<f64>() + self.bias;
-
-        match non_linearizer {
-            NonLinearizer::Sigmoid => sigmoid(raw_activation),
-            _ => {
-                unimplemented!("Default activation is not implemented")
-            }
+    match non_linearizer {
+        NonLinearizer::Sigmoid => sigmoid(raw_activation),
+        NonLinearizer::Default => {
+            unimplemented!("Default activation is not implemented")
         }
     }
 }
@@ -60,34 +74,18 @@ fn sigmoid(x: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use std::{assert_eq};
     use super::*;
-
-    #[test]
-    fn make_perceptron() {
-        let p = Perceptron { weights: [1.,2.,3.], bias: 6., };
-        assert_eq!(p.activate([5.,4.,3.], NonLinearizer::Sigmoid), sigmoid(5. + 2. * 4. + 3. * 3. + 6.));
-    }
+    use std::assert_eq;
 
     #[test]
     fn activates_each_perceptron_in_order() {
         let layer = Layer {
+            inputs: 2,
+            weights: vec![vec![1.0, 0.0], vec![0.0, -1.0]],
+            biases: vec![1.0, 0.0],
             non_linearizer: NonLinearizer::Sigmoid,
-            perceptrons: [
-                Perceptron {
-                    weights: [1.0, 0.0],
-                    bias: 1.0,
-                },
-                Perceptron {
-                    weights: [0.0, -1.0],
-                    bias: 0.0,
-                },
-            ],
         };
 
-        assert_eq!(
-            layer.activate([2.0, 4.0]),
-            [sigmoid(3.0), sigmoid(-4.0)],
-        );
+        assert_eq!(layer.activate([2.0, 4.0]), [sigmoid(3.0), sigmoid(-4.0)],);
     }
 }
