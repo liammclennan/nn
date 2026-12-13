@@ -29,7 +29,7 @@ mod tests {
     #[test]
     fn builds_and_initializes_layers_from_widths() {
         let widths = vec![2, 4, 20, 0, 1];
-        let network = Network::new(widths.as_slice());
+        let network = Network::new(widths.as_slice(), NonLinearizer::Sigmoid);
 
         assert_eq!(network.layers().len(), 4);
         for (layer, pair) in network.layers().iter().zip(widths.windows(2)) {
@@ -62,6 +62,6 @@ mod tests {
     #[test]
     #[should_panic(expected = "a network needs input and output widths")]
     fn rejects_widths_without_a_layer() {
-        Network::new([2]);
+        Network::new([2], NonLinearizer::Sigmoid);
     }
 }

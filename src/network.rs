@@ -7,8 +7,9 @@ use self::layer::{Layer, NonLinearizer};
 ///
 /// ```
 /// use nn::network::Network;
+/// use nn::network::layer::NonLinearizer;
 ///
-/// let network = Network::new([2, 3, 1]);
+/// let network = Network::new([2, 3, 1], NonLinearizer::Sigmoid);
 /// assert_eq!(network.layers().len(), 2);
 /// ```
 #[derive(Debug)]
@@ -18,12 +19,12 @@ pub struct Network {
 
 impl Network {
     /// Builds a Xavier-initialized network from widths in input-to-output order.
-    /// Each adjacent pair gives the input and perceptron counts for a sigmoid layer.
+    /// Each adjacent pair gives the input and perceptron counts for a layer.
     ///
     /// # Panics
     ///
     /// Panics if fewer than two widths are supplied.
-    pub fn new(widths: impl AsRef<[usize]>) -> Self {
+    pub fn new(widths: impl AsRef<[usize]>, non_linearizer: NonLinearizer) -> Self {
         let widths = widths.as_ref();
         assert!(widths.len() >= 2, "a network needs input and output widths");
 
@@ -36,7 +37,7 @@ impl Network {
                     inputs,
                     weights: (0..outputs).map(|_| vec![0.0; inputs]).collect(),
                     biases: vec![0.0; outputs],
-                    non_linearizer: NonLinearizer::Sigmoid,
+                    non_linearizer,
                 }
             })
             .collect();
@@ -74,7 +75,7 @@ mod tests {
 
     #[test]
     fn activate_a_network() {
-        let network = Network::new([2, 3, 4, 2]);
+        let network = Network::new([2, 3, 4, 2], NonLinearizer::Sigmoid);
         let inputs = [0.25, 0.75];
         let layers = network.layers();
         let first = layers[0].activate(inputs);
@@ -87,6 +88,6 @@ mod tests {
     #[test]
     #[should_panic(expected = "input count must match the layer")]
     fn rejects_wrong_input_width() {
-        Network::new([2, 1]).infer(&[0.25]);
+        Network::new([2, 1], NonLinearizer::Sigmoid).infer(&[0.25]);
     }
 }
